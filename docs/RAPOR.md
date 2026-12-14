@@ -3,7 +3,11 @@
 **Öğrenci Adı:** Taha Tabaver Odabaş
 **Öğrenci No:** 24010903142
 **Tarih:** 14 Aralık 2026
-**Repo URL:** https://github.com/shisez/bil002-bankaccount-24010903142
+**Kısım 1 Repo URL (BankAccount):** https://github.com/shisez/bil002-bankaccount-24010903142
+**Kısım 2 Repo URL (Selenium + Cucumber):** https://github.com/shisez/bil002-selenium-24010903142
+
+> Bu rapor BYS üzerinden teslim edilir (son tarih: 18 Aralık 2026 Cuma). Bölüm 1–10 Kısım 1'i, en sondaki
+> Kısım 2 başlığı ise Selenium/Cucumber çalışmasını kapsar.
 
 ---
 
@@ -657,3 +661,114 @@ JMeter ile de kanıtlandı (55.105 TL kayıp). Postman'in kapsadığı 10 hata d
 - Her limit için sınır testini hesap türü başına ayrı yazardım (H-07 örneği).
 - Kara kutu tablolarını kodu okumadan önce, kod incelemesini ise kara kutu testlerinden sonra
   yapardım. Böylece iki teknik birbirinin bulgularını doğrular.
+
+---
+
+# KISIM 2 — Selenium + Cucumber (Web Otomasyonu)
+
+> Repo: https://github.com/shisez/bil002-selenium-24010903142 · Ayrıntılı gereksinimler: Kısım 2 — Selenium + Cucumber
+
+### K2.1 Seçilen Uygulama
+
+- **Site / uygulama:** https://www.saucedemo.com (Swag Labs demo mağazası)
+- **Neden seçildi:** Sauce Labs'in UI otomasyonu için yayımladığı, herkese açık ve kararlı bir site.
+  CAPTCHA, SMS/2FA veya gerçek ödeme adımı yok. Yalnızca sitenin verdiği demo hesaplar kullanıldı
+  (`standard_user`, `locked_out_user`, şifre `secret_sauce`). Tek sitede giriş → ürün listesi → sepet →
+  ödeme akışı uçtan uca (E2E) test edilebiliyor. Hem pozitif hem negatif senaryo (hatalı giriş,
+  eksik form) üretilebiliyor.
+- **Test edilen akışlar (en az 2):** 4 sayfa/işlev: (1) giriş ve oturum kapatma, (2) ürün listeleme ve
+  sıralama, (3) sepete ekleme/çıkarma, (4) ödeme (teslimat formu, sipariş özeti, sipariş tamamlama).
+- **Teknolojiler:** Java 17, Maven, Selenium WebDriver 4.27.0 (sürücü Selenium Manager ile), Cucumber-JVM
+  7.18.1, JUnit 5 Platform (`@Suite` koşucu), Google Chrome. Varsayılan headless, görünür mod için
+  `-Dheadless=false`.
+
+### K2.2 Senaryo Tablosu
+
+| Feature Dosyası | Senaryo Sayısı | Pozitif/Negatif | Scenario Outline? | Kısa Açıklama |
+|-----------------|----------------|-----------------|-------------------|---------------|
+| `giris.feature` | 6 | 2 P / 4 N | Evet (4 örnek) | Başarılı giriş (başlık + URL); kilitli kullanıcı, yanlış şifre, boş kullanıcı adı ve boş şifre için hata mesajı; oturum kapatma |
+| `urunler.feature` | 5 | 5 P | Evet (4 örnek) | 6 ürün listelenir; A→Z, Z→A, fiyat artan/azalan sıralamada ilk ürün ve **tüm listenin** düzeni doğrulanır |
+| `sepet.feature` | 3 | 3 P | Hayır | Tek ve çoklu ürün ekleme (sepet rozeti + sepet sayfası), sepetten ürün çıkarma |
+| `odeme.feature` | 5 | 2 P / 3 N | Evet (3 örnek) | Sipariş tamamlama ("Thank you for your order!"), iki ürünün ara toplamı 39,98 $; ad / soyad / posta kodu eksikken form hatası |
+| **Toplam** | **19** | **12 P / 7 N** | **3 Outline (11 örnek)** | |
+
+Her senaryo en az bir doğrulama içerir (sayfa başlığı, URL, hata/onay metni, sepet sayısı, liste
+düzeni, ara toplam). Senaryolar iş diliyle yazıldı, kod ayrıntısı adım tanımlarındadır. Örnek:
+
+```gherkin
+Scenario Outline: Eksik teslimat bilgisiyle devam edilemez
+  Given "Sauce Labs Bolt T-Shirt" sepete eklenir
+  And sepete gidilir
+  And ödemeye geçilir
+  When teslimat bilgileri ad "<ad>", soyad "<soyad>", posta kodu "<posta>" olarak girilir
+  Then ödeme formunda "<mesaj>" hatası görüntülenmeli
+```
+
+### K2.3 Page Object Model Yapısı
+
+| Page Sınıfı | Sorumluluğu (hangi sayfa/eleman) |
+|-------------|----------------------------------|
+| `BasePage` | Ortak temel sınıf: `WebDriverWait` (10 sn), `gorunur` / `tiklanabilir` / `yaz` / `metin` yardımcıları, sayfa başlığını bekleme, "$29.99" tutar ayrıştırma |
+| `LoginPage` | Giriş sayfası: kullanıcı adı, şifre, Login butonu, hata mesajı (`[data-test='error']`) |
+| `InventoryPage` | Ürünler sayfası: ürün adları ve fiyatları, sıralama menüsü, "Add to cart", sepet rozeti, sepet bağlantısı, yan menü ve Logout |
+| `CartPage` | Sepet sayfası: sepetteki ürünler, ürün çıkarma, Checkout |
+| `CheckoutInfoPage` | Ödeme adım 1: ad, soyad, posta kodu alanları, Continue, form hata mesajı |
+| `CheckoutOverviewPage` | Ödeme adım 2: sipariş özeti, ara toplam (Item total), Finish |
+| `CheckoutCompletePage` | Sipariş tamamlandı sayfası: onay mesajı |
+
+Destek sınıfları: `DriverFactory` (Chrome seçenekleri, headless, tarayıcı açma/kapama), `Hooks`
+(`@Before` / `@After`, başarısız senaryoda ekran görüntüsü), `CucumberTestRunner`
+(`@Suite` + `@SelectClasspathResource("features")`).
+
+**Adım tanımlarında çıplak locator yoktur.** Tüm `By` tanımları page sınıflarında `private static final`
+alanlardır. Adım sınıfları (`GirisAdimlari`, `UrunAdimlari`, `SepetAdimlari`, `OdemeAdimlari`) yalnızca page
+metotlarını çağırır. Bu, `stepdefs` paketinde `findElement` / `By.` aranarak doğrulandı.
+
+### K2.4 Bekleme (Wait) Stratejisi
+
+Tüm etkileşimler `BasePage` içindeki tek bir `WebDriverWait` (10 sn) ile yapılır. Projede
+**`Thread.sleep` kullanılmadı**. Bekleme noktaları:
+
+| Nerede | Kullanılan `ExpectedConditions` |
+|--------|---------------------------------|
+| Her sayfa geçişi (`yuklenmesiniBekle()`) | `textToBe(.title, "Products" / "Your Cart" / "Checkout: …")` |
+| Tıklamalar | `elementToBeClickable` |
+| Metin yazma / okuma | `visibilityOfElementLocated` |
+| Ürün listesi okuma | `visibilityOfAllElementsLocatedBy` |
+| Sıralama seçimi | `attributeToBe(select, "value", seçenek)` |
+| Sepete ekleme | Buton metninin `textToBe(…, "Remove")` olması |
+| Sepet rozeti | `textToBe(rozet, n)`; 0 ürün için `invisibilityOfElementLocated` |
+| Yan menü (Logout) | `attributeToBe(.bm-menu-wrap, "aria-hidden", "false")`: açılma animasyonu bitene kadar |
+| Sepetten çıkarma | `invisibilityOfElementLocated(Remove butonu)` |
+
+### K2.5 Karşılaşılan Sorunlar ve Çözümler
+
+| Sorun | Çözüm |
+|-------|-------|
+| Chrome, demo şifre `secret_sauce` için "parolanız bir veri ihlalinde görüldü" penceresi açabiliyor ve tıklamaları engelliyor | `ChromeOptions` tercihleri: `credentials_enable_service=false`, `profile.password_manager_enabled=false`, `profile.password_manager_leak_detection=false` |
+| Yan menü kayarak açılıyor; animasyon bitmeden Logout'a tıklanınca tıklama boşa gidiyor (zamanlama) | Önce menü panelinin `aria-hidden="false"` olması, sonra Logout'un tıklanabilir olması bekleniyor |
+| Ürün butonlarının id'leri ürün adından türetiliyor (`add-to-cart-sauce-labs-backpack`); her ürün için ayrı locator kırılgan olurdu | Ürün adı metnine göre (`normalize-space()`) ürün kartı bulunup içindeki butona gidiliyor; ürün adı Gherkin'den parametre olarak geliyor |
+| Sepet rozeti React ile güncelleniyor (dinamik içerik); hemen okununca eski değer gelebiliyor, sepet boşken rozet hiç yok | `sepetSayisi(beklenen)`: rozetin beklenen değere gelmesi (`textToBe`) veya kaybolması (`invisibility`) bekleniyor; süre dolarsa gerçek değer okunup assertion karar veriyor |
+| Sıralama sonrası liste yeniden çiziliyor | Seçimin uygulandığı (`value`) beklenip liste `visibilityOfAllElementsLocatedBy` ile okunuyor |
+| Konsolda `WARNING: Unable to find CDP implementation matching 159` | Chrome 159, Selenium 4.27'nin DevTools (CDP) modüllerinden daha yeni. Testler DevTools kullanmadığı için sonucu etkilemiyor, uyarı olarak bırakıldı |
+| Windows konsolunda Türkçe karakterler bozuk görünüyor (`kullanÄ±cÄ±`) | Konsol kod sayfası kaynaklı. Kaynaklar UTF-8 (`project.build.sourceEncoding`), HTML raporda metinler doğru |
+| GitHub Actions'ta ekran yok | Headless Chrome (`--headless=new`, `--no-sandbox`, `--disable-dev-shm-usage`), `-Dheadless` parametresiyle açılıp kapanabiliyor |
+
+### K2.6 Çalıştırma Sonucu
+
+`mvn test -Dheadless=false` (Windows 11, Google Chrome 159, OpenJDK 17.0.21):
+
+```
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 58.26 s -- in tr.edu.sakarya.bil002.ui.runner.CucumberTestRunner
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:18 min
+```
+
+Cucumber HTML raporu (`target/cucumber-report.html`): **19 senaryo, %100 geçti, 57 sn.**
+
+![Cucumber HTML raporu](img/k2-cucumber-rapor.png)
+
+GitHub Actions ("UI Testleri (Selenium + Cucumber)" #1, commit `d2973b9`): headless Chrome ile **yeşil**, 44 sn.
+Cucumber raporu ve varsa ekran görüntüleri çalışmanın Artifacts bölümüne yüklenir.
+
+![GitHub Actions UI testleri](img/k2-actions.png)
