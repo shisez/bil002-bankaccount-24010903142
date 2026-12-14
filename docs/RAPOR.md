@@ -18,7 +18,8 @@
 | `service` paketi dal kapsamı (branch) | **%98,1** (52 dalın 51'i) |
 | `service` paketi satır kapsamı | **%100** (132/132) |
 | Checkstyle ihlali | 0 |
-| Postman koleksiyonu | 37 istek, 51 doğrulama; 10 başarısız doğrulamanın tamamı `[HATA]` istekleri |
+| Postman koleksiyonu (yerel + **canlı servis**) | 37 istek, 51 doğrulama; her iki ortamda 41 geçti, 10 başarısız. Başarısızların tamamı `[HATA]` istekleri |
+| JMeter yük testi (**canlı servis**) | 34.482 istek, ort. 112 ms, 551 istek/sn; **55.105 TL kayıp** (H-15) |
 
 Test sınıfları ve dosyaları:
 
@@ -360,6 +361,37 @@ doğrulamanın tamamı `[HATA]` etiketli isteklerdir. Çıktı: `docs/postman/ne
 Tablodaki ID'ler hem MockMvc test metotlarının yorumlarında hem de Postman istek adlarında kullanıldı.
 Atlanan ID'ler (ör. API-02, API-04, API-12) kodda bulunur, hepsi ✔.
 
+### 6.1 Canlı Servis Kabul ve Keşif Testi
+
+Canlı Servis Rehberi gereği API kabul testi, sunucuda çalışan örneğe
+(`https://lab.mykucukkara.com/s/<TOKEN>`) **yalnızca HTTP API üzerinden** uygulandı. Aynı Postman
+koleksiyonu, `BIL002-Canli` ortamıyla (`baseUrl` değişkeni) Postman Collection Runner'da çalıştırıldı
+(14.12.2026 12:31, 1 iterasyon, süre 10,2 sn). Token içerdiği için canlı ortam dosyası repoya
+eklenmedi. Ekran görüntüsünde token maskelendi.
+
+![Postman canlı servis sonucu](img/postman-canli-sonuc.png)
+
+| Ortam | Araç | İstek | Doğrulama | Geçen | Başarısız | Hata (Errors) |
+|-------|------|-------|-----------|-------|-----------|---------------|
+| Yerel (`localhost:8080`) | Newman | 37 | 51 | 41 | 10 | 0 |
+| **Canlı servis** | Postman Runner | 37 | 51 | **41** | **10** | **0** |
+
+Canlı serviste başarısız olan 10 doğrulamanın tamamı `[HATA H-xx]` etiketli isteklerdir ve yereldeki
+sonuçla birebir aynıdır: H-01, H-14, H-03, H-06, H-10, H-11, H-05, H-09, H-12, H-04 (ör. `API-32`:
+bakiyeli hesabı kapatma 409 yerine **200**; `API-42`: işlem geçmişinde FAILED kaydı yok). Canlı
+servisteki kod ile şablondaki kodun aynı olduğu (Canlı Servis Rehberi) bu sonuçla da doğrulandı.
+
+**Yalnızca canlı servis / eşzamanlılık altında bulunan bulgular:**
+
+| Bulgu | Neden yalnızca bu ortamda görüldü |
+|-------|-----------------------------------|
+| **H-15** (eşzamanlı işlemlerde bakiye kaybı, canlı serviste 55.105 TL) | Tek istekli hiçbir fonksiyonel test (kara kutu, beyaz kutu, BDD, Postman) bu hatayı göremez. Hata yalnızca aynı hesaba aynı anda çok sayıda istek gelince ortaya çıkar. Yük testinde HTTP hata oranı %0 olduğu için hata ancak bakiye tutarlılığı kontrol edilince fark edildi. |
+| Transferlerde HTTP 500 (%2,2-2,5) | Karşılıklı transferler eşzamanlı çalıştığında veritabanı deadlock'u oluşuyor. Sıralı testlerde hiç görülmedi. H-15'in bir parçası olarak raporlandı. |
+
+Postman koleksiyonunun kapsadığı 10 hata (H-01, H-03, H-04, H-05, H-06, H-09, H-10, H-11, H-12, H-14) canlı serviste de
+aynen yeniden üretildi. Bu hatalar ortama değil, uygulama koduna bağlı. H-02, H-07, H-08 ve H-13 koleksiyonda
+ayrı bir istekle yer almadığından canlı serviste ayrıca denenmedi; yerelde JUnit/BDD testleriyle kanıtlandılar.
+
 ---
 
 ## 7. Performans Testi Sonuçları
@@ -610,7 +642,8 @@ sonucu yeşil kalır.
 | Statik analiz | (tümüne ipucu) | Checkstyle 0 ihlal verdi, biçim kontrolü hata bulmaz. Elle kod incelemesi ise neredeyse tüm hataların yerini gösterdi (ör. kullanılmayan `target` parametresi → H-09). |
 
 **Yalnızca belirli bir teknikle bulunabilen hatalar:** H-02 ve H-08 (beyaz kutu), H-14 (API
-katmanı), H-15 (eşzamanlılık / yük testi).
+katmanı), H-15 (eşzamanlılık / yük testi). H-15 canlı serviste gerçek HTTP ve gerçek yük altında
+JMeter ile de kanıtlandı (55.105 TL kayıp). Postman'in kapsadığı 10 hata da canlı serviste aynen tekrarlandı.
 
 **Gözlemler:**
 - Bazı örnekler hatayı gizliyor: 12.000 TL'nin faizi tam bölündüğü için doğru çıkıyor. Gereksinimdeki
