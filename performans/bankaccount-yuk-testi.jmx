@@ -33,7 +33,7 @@
       <hashTree/>
       <ResultCollector guiclass="SummaryReport" testclass="ResultCollector" testname="Özet Rapor (Summary Report)">
         <boolProp name="ResultCollector.error_logging">false</boolProp>
-        <objProp><name>saveConfig</name><value class="SampleSaveConfiguration"><time>true</time><latency>true</latency><timestamp>true</timestamp><success>true</success><label>true</label><code>true</code><message>true</message><threadName>true</threadName><dataType>true</dataType><encoding>false</encoding><assertions>true</assertions><subresults>true</subresults><responseData>false</responseData><samplerData>false</samplerData><xml>false</xml><fieldNames>true</fieldNames><responseHeaders>false</responseHeaders><requestHeaders>false</requestHeaders><responseDataOnError>false</responseDataOnError><saveAssertionResultsFailureMessage>true</saveAssertionResultsFailureMessage><assertionsResultsToSave>0</assertionsResultsToSave><bytes>true</bytes><sentBytes>true</sentBytes><url>true</url><threadCounts>true</threadCounts><idleTime>true</idleTime><connectTime>true</connectTime></value></objProp>
+        <objProp><name>saveConfig</name><value class="SampleSaveConfiguration"><time>true</time><latency>true</latency><timestamp>true</timestamp><success>true</success><label>true</label><code>true</code><message>true</message><threadName>true</threadName><dataType>true</dataType><encoding>false</encoding><assertions>true</assertions><subresults>true</subresults><responseData>false</responseData><samplerData>false</samplerData><xml>false</xml><fieldNames>true</fieldNames><responseHeaders>false</responseHeaders><requestHeaders>false</requestHeaders><responseDataOnError>false</responseDataOnError><saveAssertionResultsFailureMessage>true</saveAssertionResultsFailureMessage><assertionsResultsToSave>0</assertionsResultsToSave><bytes>true</bytes><sentBytes>true</sentBytes><url>false</url><threadCounts>true</threadCounts><idleTime>true</idleTime><connectTime>true</connectTime></value></objProp>
         <stringProp name="filename"></stringProp>
       </ResultCollector>
       <hashTree/>
@@ -74,12 +74,14 @@
             <boolProp name="Assertion.assume_success">false</boolProp>
             <intProp name="Assertion.test_type">8</intProp>
           </ResponseAssertion>
+          <hashTree/>
           <JSONPostProcessor guiclass="JSONPostProcessorGui" testclass="JSONPostProcessor" testname="hesapA çıkar">
             <stringProp name="JSONPostProcessor.referenceNames">hesapA</stringProp>
             <stringProp name="JSONPostProcessor.jsonPathExprs">$.accountNumber</stringProp>
             <stringProp name="JSONPostProcessor.match_numbers">1</stringProp>
             <stringProp name="JSONPostProcessor.defaultValues">YOK</stringProp>
           </JSONPostProcessor>
+          <hashTree/>
         </hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Kurulum - Hesap B aç (PREMIUM, 100000)">
           <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
@@ -104,12 +106,14 @@
             <boolProp name="Assertion.assume_success">false</boolProp>
             <intProp name="Assertion.test_type">8</intProp>
           </ResponseAssertion>
+          <hashTree/>
           <JSONPostProcessor guiclass="JSONPostProcessorGui" testclass="JSONPostProcessor" testname="hesapB çıkar">
             <stringProp name="JSONPostProcessor.referenceNames">hesapB</stringProp>
             <stringProp name="JSONPostProcessor.jsonPathExprs">$.accountNumber</stringProp>
             <stringProp name="JSONPostProcessor.match_numbers">1</stringProp>
             <stringProp name="JSONPostProcessor.defaultValues">YOK</stringProp>
           </JSONPostProcessor>
+          <hashTree/>
           <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Hesap numaralarını diğer gruplara aktar">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="parameters"></stringProp>
@@ -120,6 +124,7 @@ props.put("hesapB", vars.get("hesapB"))
 props.put("basariliYatirma", new java.util.concurrent.atomic.AtomicLong(0))
 log.info("Hesap A=" + vars.get("hesapA") + " Hesap B=" + vars.get("hesapB"))</stringProp>
           </JSR223PostProcessor>
+          <hashTree/>
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Senaryo 1 - 50 kullanıcı para yatırma + sorgulama (60 sn)">
@@ -159,6 +164,7 @@ log.info("Hesap A=" + vars.get("hesapA") + " Hesap B=" + vars.get("hesapB"))</st
             <boolProp name="Assertion.assume_success">false</boolProp>
             <intProp name="Assertion.test_type">8</intProp>
           </ResponseAssertion>
+          <hashTree/>
           <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Başarılı yatırmaları say">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="parameters"></stringProp>
@@ -166,6 +172,7 @@ log.info("Hesap A=" + vars.get("hesapA") + " Hesap B=" + vars.get("hesapB"))</st
             <stringProp name="cacheKey">true</stringProp>
             <stringProp name="script">if (prev.getResponseCode() == "200") { props.get("basariliYatirma").incrementAndGet() }</stringProp>
           </JSR223PostProcessor>
+          <hashTree/>
         </hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Bakiye sorgula (Hesap A)">
           <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
@@ -183,6 +190,7 @@ log.info("Hesap A=" + vars.get("hesapA") + " Hesap B=" + vars.get("hesapB"))</st
             <boolProp name="Assertion.assume_success">false</boolProp>
             <intProp name="Assertion.test_type">8</intProp>
           </ResponseAssertion>
+          <hashTree/>
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Senaryo 2 - 20 kullanıcı karşılıklı transfer (60 sn)">
@@ -222,6 +230,7 @@ log.info("Hesap A=" + vars.get("hesapA") + " Hesap B=" + vars.get("hesapB"))</st
             <boolProp name="Assertion.assume_success">false</boolProp>
             <intProp name="Assertion.test_type">8</intProp>
           </ResponseAssertion>
+          <hashTree/>
         </hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Transfer B -&gt; A 1 TL">
           <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
@@ -246,6 +255,7 @@ log.info("Hesap A=" + vars.get("hesapA") + " Hesap B=" + vars.get("hesapB"))</st
             <boolProp name="Assertion.assume_success">false</boolProp>
             <intProp name="Assertion.test_type">8</intProp>
           </ResponseAssertion>
+          <hashTree/>
         </hashTree>
       </hashTree>
       <PostThreadGroup guiclass="PostThreadGroupGui" testclass="PostThreadGroup" testname="tearDown - Bakiye tutarlılığı kontrolü">
@@ -278,6 +288,7 @@ log.info("Hesap A=" + vars.get("hesapA") + " Hesap B=" + vars.get("hesapB"))</st
             <boolProp name="Assertion.assume_success">false</boolProp>
             <intProp name="Assertion.test_type">8</intProp>
           </ResponseAssertion>
+          <hashTree/>
           <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="A gövdesini sakla">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="parameters"></stringProp>
@@ -285,6 +296,7 @@ log.info("Hesap A=" + vars.get("hesapA") + " Hesap B=" + vars.get("hesapB"))</st
             <stringProp name="cacheKey">true</stringProp>
             <stringProp name="script">vars.put("bakiyeA_json", prev.getResponseDataAsString())</stringProp>
           </JSR223PostProcessor>
+          <hashTree/>
         </hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Son bakiye - Hesap B + tutarlılık kontrolü">
           <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
@@ -302,6 +314,7 @@ log.info("Hesap A=" + vars.get("hesapA") + " Hesap B=" + vars.get("hesapB"))</st
             <boolProp name="Assertion.assume_success">false</boolProp>
             <intProp name="Assertion.test_type">8</intProp>
           </ResponseAssertion>
+          <hashTree/>
           <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Toplam bakiye = 200000 + 10 x başarılı yatırma">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="parameters"></stringProp>
@@ -319,6 +332,7 @@ if ((gercek - beklenen).abs() &gt; 0.001) {
     AssertionResult.setFailureMessage("Bakiye tutarsız! Toplam=" + gercek + ", beklenen=" + beklenen + " (fark=" + (gercek - beklenen) + ")")
 }</stringProp>
           </JSR223Assertion>
+          <hashTree/>
         </hashTree>
       </hashTree>
     </hashTree>

@@ -365,6 +365,9 @@ Atlanan ID'ler (ör. API-02, API-04, API-12) kodda bulunur, hepsi ✔.
 ## 7. Performans Testi Sonuçları
 (JMeter raporu özeti, grafik)
 
+Yük testi, Canlı Servis Rehberi §4'e uygun olarak **sunucudaki canlı servise**
+(`https://lab.mykucukkara.com/s/<TOKEN>`) karşı Apache JMeter 5.6.3 ile yapıldı (14.12.2026, 12:15-12:17).
+
 **Test planı:** [`performans/bankaccount-yuk-testi.jmx`](../performans/bankaccount-yuk-testi.jmx)
 
 | Thread grubu | Kullanıcı | Süre | İşlem |
@@ -374,44 +377,67 @@ Atlanan ID'ler (ör. API-02, API-04, API-12) kodda bulunur, hepsi ✔.
 | Senaryo 2 | 20 | 60 sn | Aynı iki hesap arasında karşılıklı 1 TL transfer (A→B, B→A) |
 | tearDown | 1 | 1 kez | **Tutarlılık kontrolü:** A + B = 200.000 + 10 × (başarılı yatırma sayısı) olmalı |
 
-Çalıştırma (yerel): `jmeter -n -t performans/bankaccount-yuk-testi.jmx -l performans/sonuclar/sonuc.csv -e -o performans/sonuclar/html`
-Canlı servise karşı: `-Jprotocol=https -Jhost=lab.mykucukkara.com -Jport=443 -JbasePath=/s/<TOKEN>` eklenir.
+Çalıştırma komutu (Git Bash; `MSYS_NO_PATHCONV=1`, Git Bash'in `/s/...` yolunu Windows yoluna çevirmesini engeller):
 
-**JMeter sonuçları:** _(JMeter çalıştırıldıktan sonra `performans/sonuclar/html/index.html` içindeki
-"Statistics" tablosundan doldurulacak)_
+```bash
+MSYS_NO_PATHCONV=1 jmeter.bat -n -t performans/bankaccount-yuk-testi.jmx \
+  -Jprotocol=https -Jhost=lab.mykucukkara.com -Jport=443 -JbasePath=/s/<TOKEN> \
+  -Jjmeter.save.saveservice.url=false \
+  -l performans/sonuclar/sonuc.csv -e -o performans/sonuclar/html
+```
+
+Sonuçlar: `performans/sonuclar/sonuc.csv`, HTML rapor `performans/sonuclar/html/index.html`.
+Token'ın public repoya sızmaması için sonuç dosyasında URL kaydı kapatıldı (`saveservice.url=false`).
+
+![JMeter Statistics](img/jmeter-statistics.png)
+
+**JMeter sonuçları (canlı servis):**
 
 | Senaryo | Kullanıcı Sayısı | Ort. Yanıt Süresi (ms) | 90p (ms) | Throughput (istek/sn) | Hata % |
 |---------|------------------|------------------------|----------|-----------------------|--------|
-| Para yatırma | 50 | | | | |
-| Bakiye sorgulama | 50 | | | | |
-| Karşılıklı transfer | 20 | | | | |
+| Para yatırma (10 TL) | 50 | 112,85 | 127 | 206,09 | 0,00 |
+| Bakiye sorgulama | 50 | 109,47 | 121 | 207,01 | 0,00 |
+| Transfer A → B (1 TL) | 20 | 114,04 | 131 | 80,98 | 2,49 |
+| Transfer B → A (1 TL) | 20 | 113,21 | 129 | 81,21 | 2,18 |
+| Tutarlılık kontrolü (tearDown) | 1 | 127 | 127 | – | **100** (doğrulama başarısız) |
+| **Toplam** | 70 | **111,88** | **125** | **551,56** | **0,66** |
 
-**Ön ölçüm (JMeter öncesi, aynı senaryo Python betiğiyle):** Senaryo, plan doğrulanırken yerel
-sunucuya karşı (`localhost:8080`, H2) aynı kullanıcı sayıları ve 60 sn süreyle bir Python betiği
-kullanılarak çalıştırıldı. **Bu bir JMeter çıktısı değildir.** Yalnızca beklenen davranışı önceden
-görmek için yapıldı. Ham çıktı: `performans/sonuclar/on-olcum-python.txt`.
+Toplam 34.482 istek. Medyan 106 ms, 95p 136 ms, 99p 171 ms, en yüksek 1.250 ms.
 
-| Senaryo | Kullanıcı Sayısı | Ort. Yanıt Süresi (ms) | 90p (ms) | Throughput (istek/sn) | Hata % |
-|---------|------------------|------------------------|----------|-----------------------|--------|
-| Para yatırma | 50 | 88,2 | 174,0 | 309,3 | 0,00 |
-| Bakiye sorgulama | 50 | 73,2 | 157,7 | 309,3 | 0,00 |
-| Karşılıklı transfer | 20 | 96,4 | 184,7 | 207,1 | 8,25 |
-| **Toplam** | 70 | 84,6 | 171,9 | 825,8 | 2,07 |
+**Bakiye tutarlılığı (tearDown, `jmeter.log`):**
+
+```
+TUTARLILIK: A=168716.0 B=100059.0 toplam=268775.0 beklenen=323880 basariliYatirma=12388
+```
+
+| Ölçüt | Değer |
+|-------|-------|
+| Başarılı (200 OK) yatırma sayısı | 12.388 × 10 TL = 123.880 TL |
+| Beklenen toplam bakiye (A + B) | 200.000 + 123.880 = **323.880 TL** |
+| Gerçekleşen toplam bakiye | **268.775 TL** |
+| **Kaybolan para** | **55.105 TL** (başarılı yatırmaların %44'ü bakiyeye yansımadı) |
+| HTTP 500 dönen transfer | 227 (121 A→B, 106 B→A) |
 
 **Yorum:**
 
-- **Yanıt süresi:** 70 eşzamanlı kullanıcıda ortalama 85 ms ve 90p 172 ms, bellek içi H2 için kabul
-  edilebilir değerler. Belirgin bir darboğaz yok, okuma (sorgulama) yazmadan biraz hızlı.
-- **Eşzamanlılık hatası (en önemli bulgu):** 60 saniyede **18.589 yatırma "200 OK"** döndü, yani
-  hesaba 185.890 TL girmiş olmalıydı. İki hesabın toplamı beklenen 385.890 TL yerine **236.060 TL**
-  çıktı: **149.830 TL kayboldu.** Hata yüzdesinin 0 olması bu sorunu gizliyor. Bu yüzden yalnızca
-  HTTP kodlarına bakmak yetmez, tearDown'daki tutarlılık kontrolü şart → **H-15 (Kritik)**.
-- **Transfer hataları:** Karşılıklı transferlerin %8,25'i **HTTP 500** döndü. Sunucu logunda
-  `Deadlock detected ... "ACCOUNTS"` görülüyor. İki transfer hesapları ters sırayla kilitleyince H2
-  birini geri alıyor. Yalnızca transfer içeren 10 saniyelik ayrı bir denemede de toplam bakiye
-  200.000 yerine **200.023 TL** oldu (para yaratıldı).
-- Aynı sorun JUnit ile de kanıtlandı (`EszamanlilikTest`): 50 eşzamanlı 10 TL yatırmanın 50'si de
-  başarılı dönmesine rağmen bakiye 500 yerine 70-90 TL oldu (3 çalıştırmada tekrarlandı).
+- **Yanıt süresi / darboğaz:** 70 eşzamanlı kullanıcıda ortalama 112 ms, 90p 125 ms ve 99p 171 ms
+  ölçüldü. Süreler kullanıcı sayısına rağmen dar bir aralıkta kaldı (medyan 106 ms). Sunucu saniyede
+  ~550 isteği karşıladı. Ağ gecikmesi (~95 ms en düşük süre) toplam sürenin büyük kısmını oluşturuyor.
+  Uygulama tarafında belirgin bir **performans darboğazı yok**.
+- **Eşzamanlılık hatası (en önemli bulgu):** Para yatırma isteklerinin hata oranı **%0**. HTTP
+  açısından her şey başarılı görünüyor, ama 12.388 başarılı yatırmanın yalnızca bir kısmı bakiyeye
+  yansıdı ve **55.105 TL kayboldu**. Yalnızca yanıt kodlarına ve hata yüzdesine bakan bir yük testi bu
+  hatayı göremezdi. tearDown'daki tutarlılık doğrulaması bu yüzden eklendi → **H-15 (Kritik)**.
+- **Transfer hataları:** Karşılıklı transferlerin %2,2-2,5'i **HTTP 500** ("Beklenmeyen bir hata")
+  döndü. Yerelde yapılan aynı denemede sunucu logunda `Deadlock detected ... "ACCOUNTS"` görüldü. Ters
+  yönlü iki transfer hesapları ters sırayla kilitlediğinde veritabanı birini geri alıyor.
+- **Canlı / yerel karşılaştırması:** Aynı senaryo önce yerelde bir Python betiğiyle denenmişti
+  (`performans/sonuclar/on-olcum-python.txt`: ort. 84,6 ms, 90p 171,9 ms, 825,8 istek/sn, 149.830 TL
+  kayıp, transferlerde %8,25 hata). Canlı serviste ağ gecikmesi nedeniyle throughput daha düşük,
+  ama **aynı hata türleri birebir tekrarlandı**. Hata ortama değil, uygulama koduna (kilitsiz
+  oku-değiştir-yaz) bağlı.
+- Aynı sorun servis katmanında JUnit ile de kanıtlandı (`EszamanlilikTest`): 50 eşzamanlı 10 TL
+  yatırmanın 50'si de başarılı dönmesine rağmen bakiye 500 yerine 70-90 TL oldu.
 
 ---
 
@@ -562,7 +588,7 @@ sonucu yeşil kalır.
 **H-15 — Eşzamanlı işlemlerde bakiye tutarsızlığı (kaybolan güncelleme)**
 - **İhlal edilen gereksinim:** R-2.5 (yeni bakiye = eski + amount), R-4.6, G-4, G-5 (atomiklik)
 - **Yeniden üretme:** Bakiyesi 0 olan hesaba aynı anda 50 istekle 10'ar TL yatır
-- **Beklenen / Gerçekleşen:** Bakiye 500 TL / 50 isteğin hepsi 200 dönüyor ama bakiye 70-90 TL. Yük testinde 60 sn içinde 149.830 TL kayboldu. Karşılıklı transferlerde %8 oranında 500 (deadlock) ve toplam bakiyede artış görüldü.
+- **Beklenen / Gerçekleşen:** Bakiye 500 TL / 50 isteğin hepsi 200 dönüyor ama bakiye 70-90 TL. **Canlı serviste JMeter ile:** 12.388 başarılı yatırmaya rağmen 55.105 TL kayboldu (yerel ön ölçümde 149.830 TL). Karşılıklı transferlerde %8 oranında 500 (deadlock) ve toplam bakiyede artış görüldü.
 - **Yakalayan test:** `EszamanlilikTest.esZamanliYatirma_bakiyeTutarliOlmali`, `EszamanlilikTest.esZamanliTransfer_toplamBakiyeKorunmali`, JMeter planındaki tearDown tutarlılık doğrulaması
 
 ---
