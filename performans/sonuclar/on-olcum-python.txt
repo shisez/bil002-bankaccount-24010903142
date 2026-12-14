@@ -1,0 +1,7 @@
+| Senaryo | İstek | Ort. ms | 90p ms | istek/sn | Hata % |
+| Para yatırma (50 kull.) | 18589 | 88.2 | 174.0 | 309.3 | 0.00 |
+| Bakiye sorgulama (50 kull.) | 18589 | 73.2 | 157.7 | 309.3 | 0.00 |
+| Karşılıklı transfer (20 kull.) | 12446 | 96.4 | 184.7 | 207.1 | 8.25 |
+| TOPLAM | 49624 | 84.6 | 171.9 | 825.8 | 2.07 |
+
+Basarili yatirma=18589 -> beklenen toplam=385890.00, gercek A+B=236060.00, fark=-149830.00 (A=136013.0, B=100047.0)

@@ -1,0 +1,244 @@
+newman
+
+BankAccount API - BIL002
+
+❏ 1 - Hesap Açma
+↳ API-01 Hesap aç (STANDARD, 1000)
+  POST http://localhost:8080/api/accounts [201 Created, 375B, 108ms]
+  ✓  HTTP 201
+  ✓  ACTIVE ve bakiye 1000 (R-1.6)
+  ✓  Hesap no 10 haneli, ilk hane 0 değil (§2.1)
+
+↳ API-01b İkinci hesap aç (STANDARD, 100)
+  POST http://localhost:8080/api/accounts [201 Created, 379B, 11ms]
+  ✓  HTTP 201
+
+↳ API-02 initialBalance yok -> 0
+  POST http://localhost:8080/api/accounts [201 Created, 368B, 8ms]
+  ✓  HTTP 201
+  ✓  Bakiye 0 (R-1.3)
+
+↳ API-03 Geçersiz tür -> 400
+  POST http://localhost:8080/api/accounts [400 Bad Request, 305B, 13ms]
+  ✓  HTTP 400
+  ✓  Hata gövdesi §7 formatında
+
+↳ API-04 Boş ad -> 400
+  POST http://localhost:8080/api/accounts [400 Bad Request, 289B, 6ms]
+  ✓  HTTP 400
+
+↳ API-06 [HATA H-01] Negatif başlangıç bakiyesi -> 400 beklenir
+  POST http://localhost:8080/api/accounts [201 Created, 371B, 7ms]
+  1. R-1.4: negatif bakiye 400 olmalı
+
+❏ 2 - Hesap Sorgulama
+↳ API-08 Hesap sorgula -> 200
+  GET http://localhost:8080/api/accounts/2320839113 [200 OK, 364B, 33ms]
+  ✓  HTTP 200
+  ✓  Doğru hesap
+
+↳ API-07 Tüm hesaplar -> 200
+  GET http://localhost:8080/api/accounts [200 OK, 962B, 14ms]
+  ✓  HTTP 200
+  ✓  Dizi döner
+
+↳ API-09 [HATA H-14] Olmayan hesap -> 404 beklenir
+  GET http://localhost:8080/api/accounts/0000000000 [200 OK, 123B, 8ms]
+  2. R-10.2: olmayan hesap 404 olmalı
+
+❏ 3 - Para Yatırma
+↳ API-10 Para yatır 500 -> 200
+  POST http://localhost:8080/api/accounts/2320839113/deposit [200 OK, 368B, 90ms]
+  ✓  HTTP 200
+  ✓  Bakiye 1500 (R-2.5)
+
+↳ API-12 Negatif tutar -> 400
+  POST http://localhost:8080/api/accounts/2320839113/deposit [400 Bad Request, 329B, 14ms]
+  ✓  HTTP 400
+  ✓  Hata gövdesi §7 formatında
+
+↳ API-13 [HATA H-03] Sıfır tutar -> 400 beklenir
+  POST http://localhost:8080/api/accounts/2320839113/deposit [200 OK, 365B, 16ms]
+  3. R-2.2: 0 TL reddedilmeli
+
+↳ API-16 Limit aşımı 10000.01 -> 422
+  POST http://localhost:8080/api/accounts/2320839113/deposit [422 Unprocessable Entity (WebDAV) (RFC 4918), 401B, 8ms]
+  ✓  HTTP 422
+
+↳ API-14 Olmayan hesap -> 404
+  POST http://localhost:8080/api/accounts/0000000000/deposit [404 Not Found, 333B, 9ms]
+  ✓  HTTP 404
+
+❏ 4 - Para Çekme
+↳ API-17 Para çek 200 -> 200
+  POST http://localhost:8080/api/accounts/2320839113/withdraw [200 OK, 368B, 23ms]
+  ✓  HTTP 200
+
+↳ API-18 Sıfır tutar -> 400
+  POST http://localhost:8080/api/accounts/2320839113/withdraw [400 Bad Request, 327B, 7ms]
+  ✓  HTTP 400
+
+↳ API-21 Yetersiz bakiye -> 422
+  POST http://localhost:8080/api/accounts/2659928212/withdraw [422 Unprocessable Entity (WebDAV) (RFC 4918), 362B, 9ms]
+  ✓  HTTP 422
+
+↳ API-23 [HATA H-06] Bakiyenin tamamını çek -> 200 beklenir
+  POST http://localhost:8080/api/accounts/2659928212/withdraw [422 Unprocessable Entity (WebDAV) (RFC 4918), 362B, 10ms]
+  4. R-3.4: bakiyenin tamamı çekilebilmeli
+
+↳ API-22 Günlük limit 5000.01 -> 422
+  POST http://localhost:8080/api/accounts/2320839113/withdraw [422 Unprocessable Entity (WebDAV) (RFC 4918), 362B, 7ms]
+  ✓  HTTP 422
+
+❏ 5 - Transfer
+↳ API-43 Transfer 100 -> 200
+  POST http://localhost:8080/api/transactions/transfer [200 OK, 265B, 32ms]
+  ✓  HTTP 200
+  ✓  Başarı mesajı
+
+↳ API-44 Eksik alan -> 400
+  POST http://localhost:8080/api/transactions/transfer [400 Bad Request, 329B, 13ms]
+  ✓  HTTP 400
+
+↳ API-45 [HATA H-10] Aynı hesaba transfer -> 400 beklenir
+  POST http://localhost:8080/api/transactions/transfer [200 OK, 264B, 19ms]
+  5. R-4.4: aynı hesaba transfer reddedilmeli
+
+↳ API-46 Hedef yok -> 404
+  POST http://localhost:8080/api/transactions/transfer [404 Not Found, 327B, 11ms]
+  ✓  HTTP 404
+
+↳ API-49 Yetersiz bakiye -> 422
+  POST http://localhost:8080/api/transactions/transfer [422 Unprocessable Entity (WebDAV) (RFC 4918), 376B, 9ms]
+  ✓  HTTP 422
+
+❏ 6 - Faiz ve Durum Geçişleri
+↳ API-34 Faiz uygula -> 200
+  POST http://localhost:8080/api/accounts/2659928212/interest [200 OK, 368B, 9ms]
+  ✓  HTTP 200
+
+↳ API-24 Dondur -> 200 FROZEN
+  POST http://localhost:8080/api/accounts/2659928212/freeze [200 OK, 371B, 8ms]
+  ✓  HTTP 200
+  ✓  FROZEN (R-5.2)
+
+↳ API-26 [HATA H-11] Tekrar dondur -> 409 beklenir
+  POST http://localhost:8080/api/accounts/2659928212/freeze [200 OK, 368B, 5ms]
+  6. R-5.1: zaten FROZEN hesap reddedilmeli
+
+↳ API-15 Donmuş hesaba yatır -> 409
+  POST http://localhost:8080/api/accounts/2659928212/deposit [409 Conflict, 341B, 11ms]
+  ✓  HTTP 409
+  ✓  Hata gövdesi §7 formatında
+
+↳ API-20 [HATA H-05] Donmuş hesaptan çek -> 409 beklenir
+  POST http://localhost:8080/api/accounts/2659928212/withdraw [200 OK, 371B, 13ms]
+  7. R-3.3: FROZEN hesaptan çekim reddedilmeli
+
+↳ API-48 [HATA H-09] Donmuş hesaba transfer -> 409 beklenir
+  POST http://localhost:8080/api/transactions/transfer [200 OK, 264B, 11ms]
+  8. R-4.3: hedef FROZEN ise transfer reddedilmeli
+
+↳ API-27 Dondurmayı kaldır -> 200 ACTIVE
+  POST http://localhost:8080/api/accounts/2659928212/unfreeze [200 OK, 371B, 7ms]
+  ✓  HTTP 200
+  ✓  ACTIVE (R-6.2)
+
+↳ API-28 Aktif hesabı çöz -> 409
+  POST http://localhost:8080/api/accounts/2659928212/unfreeze [409 Conflict, 352B, 6ms]
+  ✓  HTTP 409
+
+↳ API-32 [HATA H-12] Bakiyeli hesabı kapat -> 409 beklenir
+  POST http://localhost:8080/api/accounts/2320839113/close [200 OK, 368B, 7ms]
+  9. R-7.2: bakiyesi olan hesap kapatılamamalı
+
+❏ 7 - İşlem Geçmişi
+↳ API-38 İşlem geçmişi -> 200, en yeni ilk
+  GET http://localhost:8080/api/accounts/2320839113/transactions [200 OK, 1.5kB, 10ms]
+  ✓  HTTP 200
+  ✓  Liste döner
+  ✓  Azalan sıralama (R-9.3)
+
+↳ API-41 Alternatif yol /api/transactions/{no} -> 200
+  GET http://localhost:8080/api/transactions/2320839113 [200 OK, 1.5kB, 10ms]
+  ✓  HTTP 200
+
+↳ API-40 Olmayan hesabın geçmişi -> 404
+  GET http://localhost:8080/api/accounts/0000000000/transactions [404 Not Found, 338B, 7ms]
+  ✓  HTTP 404
+
+↳ API-42 [HATA H-04] Reddedilen denemeler FAILED kaydı içermeli
+  GET http://localhost:8080/api/accounts/2320839113/transactions [200 OK, 1.5kB, 9ms]
+ 10. R-2.7 / R-3.8: en az bir FAILED kayıt olmalı
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                37 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                37 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                51 │               10 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 1072ms                                     │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 10.51kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 16ms [min: 5ms, max: 108ms, s.d.: 20ms] │
+└────────────────────────────────────────────────────────────────┘
+
+[31m   # [39m[31m failure        [39m[31m detail                                                                                           [39m
+[90m     [39m[90m                [39m[90m                                                                                                  [39m
+ 01.  AssertionError  R-1.4: negatif bakiye 400 olmalı                                                                 
+                      expected response to have status code 400 but got 201                                            
+                      at assertion:0 in test-script                                                                    
+                      inside "1 - Hesap Açma / API-06 [HATA H-01] Negatif başlangıç bakiyesi -> 400 beklenir"          
+[90m     [39m[90m                [39m[90m                                                                                                  [39m
+ 02.  AssertionError  R-10.2: olmayan hesap 404 olmalı                                                                 
+                      expected response to have status code 404 but got 200                                            
+                      at assertion:0 in test-script                                                                    
+                      inside "2 - Hesap Sorgulama / API-09 [HATA H-14] Olmayan hesap -> 404 beklenir"                  
+[90m     [39m[90m                [39m[90m                                                                                                  [39m
+ 03.  AssertionError  R-2.2: 0 TL reddedilmeli                                                                         
+                      expected response to have status code 400 but got 200                                            
+                      at assertion:0 in test-script                                                                    
+                      inside "3 - Para Yatırma / API-13 [HATA H-03] Sıfır tutar -> 400 beklenir"                       
+[90m     [39m[90m                [39m[90m                                                                                                  [39m
+ 04.  AssertionError  R-3.4: bakiyenin tamamı çekilebilmeli                                                            
+                      expected response to have status code 200 but got 422                                            
+                      at assertion:0 in test-script                                                                    
+                      inside "4 - Para Çekme / API-23 [HATA H-06] Bakiyenin tamamını çek -> 200 beklenir"              
+[90m     [39m[90m                [39m[90m                                                                                                  [39m
+ 05.  AssertionError  R-4.4: aynı hesaba transfer reddedilmeli                                                         
+                      expected response to have status code 400 but got 200                                            
+                      at assertion:0 in test-script                                                                    
+                      inside "5 - Transfer / API-45 [HATA H-10] Aynı hesaba transfer -> 400 beklenir"                  
+[90m     [39m[90m                [39m[90m                                                                                                  [39m
+ 06.  AssertionError  R-5.1: zaten FROZEN hesap reddedilmeli                                                           
+                      expected response to have status code 409 but got 200                                            
+                      at assertion:0 in test-script                                                                    
+                      inside "6 - Faiz ve Durum Geçişleri / API-26 [HATA H-11] Tekrar dondur -> 409 beklenir"          
+[90m     [39m[90m                [39m[90m                                                                                                  [39m
+ 07.  AssertionError  R-3.3: FROZEN hesaptan çekim reddedilmeli                                                        
+                      expected response to have status code 409 but got 200                                            
+                      at assertion:0 in test-script                                                                    
+                      inside "6 - Faiz ve Durum Geçişleri / API-20 [HATA H-05] Donmuş hesaptan çek -> 409 beklenir"    
+[90m     [39m[90m                [39m[90m                                                                                                  [39m
+ 08.  AssertionError  R-4.3: hedef FROZEN ise transfer reddedilmeli                                                    
+                      expected response to have status code 409 but got 200                                            
+                      at assertion:0 in test-script                                                                    
+                      inside "6 - Faiz ve Durum Geçişleri / API-48 [HATA H-09] Donmuş hesaba transfer -> 409 beklenir" 
+[90m     [39m[90m                [39m[90m                                                                                                  [39m
+ 09.  AssertionError  R-7.2: bakiyesi olan hesap kapatılamamalı                                                        
+                      expected response to have status code 409 but got 200                                            
+                      at assertion:0 in test-script                                                                    
+                      inside "6 - Faiz ve Durum Geçişleri / API-32 [HATA H-12] Bakiyeli hesabı kapat -> 409 beklenir"  
+[90m     [39m[90m                [39m[90m                                                                                                  [39m
+ 10.  AssertionError  R-2.7 / R-3.8: en az bir FAILED kayıt olmalı                                                     
+                      expected false to be true                                                                        
+                      at assertion:0 in test-script                                                                    
+                      inside "7 - İşlem Geçmişi / API-42 [HATA H-04] Reddedilen denemeler FAILED kaydı içermeli"       
