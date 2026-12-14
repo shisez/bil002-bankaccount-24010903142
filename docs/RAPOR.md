@@ -1,6 +1,6 @@
 # BIL 002 Dönem Projesi Test Raporu
 
-**Öğrenci Adı:** _(adınızı soyadınızı yazın)_
+**Öğrenci Adı:** Taha Tabaver Odabaş
 **Öğrenci No:** 24010903142
 **Tarih:** 14 Aralık 2026
 **Repo URL:** https://github.com/shisez/bil002-bankaccount-24010903142
@@ -430,8 +430,13 @@ Yerelde doğrulanan beklenen sonuç:
 | Testleri çalıştır (`hata` hariç) | 169 / 169 geçti → **yeşil** |
 | Bulunan hata testleri (@hata) Summary | Toplam **61**, hatayı yakalayan (kırmızı) **61**, geçen **0** |
 
-_(Push sonrası Actions → son çalışma ekran görüntüsü `docs/img/ci-pipeline.png` ve Summary
-sayfasındaki @hata özeti `docs/img/ci-hata-ozeti.png` olarak eklenecek.)_
+GitHub Actions sonucu (çalışma #2, commit `7d6f40a`): pipeline **yeşil**, süre 1 dk 3 sn.
+Summary sayfasındaki özet: **Toplam 61, hatayı yakalayan (kırmızı) 61, geçen 0.**
+
+Summary'deki "Annotations: 1 error — Process completed with exit code 1" uyarısı, `@hata` testlerinin
+çalıştığı adımdan gelir. Bu adımın kırmızı olması beklenir (61 test kasıtlı hataları yakaladığı için
+başarısız olur). `ci.yml` bu adımı `continue-on-error: true` ile çalıştırdığından pipeline'ın genel
+sonucu yeşil kalır.
 
 ![CI pipeline](img/ci-pipeline.png)
 ![@hata özeti](img/ci-hata-ozeti.png)
